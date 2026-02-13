@@ -1,237 +1,237 @@
 ---
 name: verify-implementation
-description: 프로젝트의 모든 verify 스킬을 순차 실행하여 통합 검증 보고서를 생성합니다. 기능 구현 후, PR 전, 코드 리뷰 시 사용.
+description: Sequentially executes all verify skills in the project to generate an integrated verification report. Use after implementing features, before PRs, and during code reviews.
 disable-model-invocation: true
-argument-hint: "[선택사항: 특정 verify 스킬 이름]"
+argument-hint: "[optional: specific verify skill name]"
 ---
 
-# 구현 검증
+# Implementation Verification
 
-## 목적
+## Purpose
 
-프로젝트에 등록된 모든 `verify-*` 스킬을 순차적으로 실행하여 통합 검증을 수행합니다:
+Performs integrated verification by sequentially executing all `verify-*` skills registered in the project:
 
-- 각 스킬의 Workflow에 정의된 검사를 실행
-- 각 스킬의 Exceptions를 참조하여 false positive 방지
-- 발견된 이슈에 대해 수정 방법을 제시
-- 사용자 승인 후 수정 적용 및 재검증
+- Executes checks defined in each skill's Workflow
+- References each skill's Exceptions to prevent false positives
+- Suggests fixes for discovered issues
+- Applies fixes and re-verifies after user approval
 
-## 실행 시점
+## When to Run
 
-- 새로운 기능을 구현한 후
-- Pull Request를 생성하기 전
-- 코드 리뷰 중
-- 코드베이스 규칙 준수 여부를 감사할 때
+- After implementing a new feature
+- Before creating a Pull Request
+- During code reviews
+- When auditing codebase compliance with rules
 
-## 실행 대상 스킬
+## Target Skills for Execution
 
-이 스킬이 순차 실행하는 검증 스킬 목록입니다. `/manage-skills`가 스킬을 생성/삭제할 때 이 목록을 자동 업데이트합니다.
+List of verification skills to be executed sequentially by this skill. `/manage-skills` automatically updates this list when creating/deleting skills.
 
-(아직 등록된 검증 스킬이 없습니다)
+(No verification skills registered yet)
 
-<!-- 스킬이 추가되면 아래 형식으로 등록:
-| # | 스킬 | 설명 |
-|---|------|------|
-| 1 | `verify-example` | 예시 검증 설명 |
+<!-- When skills are added, register in the following format:
+| # | Skill | Description |
+|---|-------|-------------|
+| 1 | `verify-example` | Example verification description |
 -->
 
-## 워크플로우
+## Workflow
 
-### Step 1: 소개
+### Step 1: Introduction
 
-위의 **실행 대상 스킬** 섹션에 나열된 스킬을 확인합니다.
+Check the skills listed in the **Target Skills for Execution** section above.
 
-선택적 인수가 제공된 경우, 해당 스킬만 필터링합니다.
+If an optional argument is provided, filter to that skill only.
 
-**등록된 스킬이 0개인 경우:**
+**If 0 skills are registered:**
 
 ```markdown
-## 구현 검증
+## Implementation Verification
 
-검증 스킬이 없습니다. `/manage-skills`를 실행하여 프로젝트에 맞는 검증 스킬을 생성하세요.
+No verification skills found. Run `/manage-skills` to create verification skills appropriate for your project.
 ```
 
-이 경우 워크플로우를 종료합니다.
+In this case, terminate the workflow.
 
-**등록된 스킬이 1개 이상인 경우:**
+**If 1 or more skills are registered:**
 
-실행 대상 스킬 테이블의 내용을 표시합니다:
+Display the contents of the target skills table:
 
 ```markdown
-## 구현 검증
+## Implementation Verification
 
-다음 검증 스킬을 순차 실행합니다:
+The following verification skills will be executed sequentially:
 
-| # | 스킬 | 설명 |
-|---|------|------|
+| # | Skill | Description |
+|---|-------|-------------|
 | 1 | verify-<name1> | <description1> |
 | 2 | verify-<name2> | <description2> |
 
-검증 시작...
+Starting verification...
 ```
 
-### Step 2: 순차 실행
+### Step 2: Sequential Execution
 
-**실행 대상 스킬** 테이블에 나열된 각 스킬에 대해 다음을 수행합니다:
+For each skill listed in the **Target Skills for Execution** table, perform the following:
 
-#### 2a. 스킬 SKILL.md 읽기
+#### 2a. Read Skill SKILL.md
 
-해당 스킬의 `.claude/skills/verify-<name>/SKILL.md`를 읽고 다음 섹션을 파싱합니다:
+Read `.claude/skills/verify-<name>/SKILL.md` for that skill and parse the following sections:
 
-- **Workflow** — 실행할 검사 단계와 탐지 명령어
-- **Exceptions** — 위반이 아닌 것으로 간주되는 패턴
-- **Related Files** — 검사 대상 파일 목록
+- **Workflow** — Check steps and detection commands to execute
+- **Exceptions** — Patterns not considered violations
+- **Related Files** — List of files to be checked
 
-#### 2b. 검사 실행
+#### 2b. Execute Checks
 
-Workflow 섹션에 정의된 각 검사를 순서대로 실행합니다:
+Execute each check defined in the Workflow section in order:
 
-1. 검사에 명시된 도구(Grep, Glob, Read, Bash)를 사용하여 패턴 탐지
-2. 탐지된 결과를 해당 스킬의 PASS/FAIL 기준에 대조
-3. Exceptions 섹션에 해당하는 패턴은 면제 처리
-4. FAIL인 경우 이슈를 기록:
-   - 파일 경로 및 라인 번호
-   - 문제 설명
-   - 수정 권장 사항 (코드 예시 포함)
+1. Use the tools specified in the check (Grep, Glob, Read, Bash) to detect patterns
+2. Compare detected results against that skill's PASS/FAIL criteria
+3. Exempt patterns that match the Exceptions section
+4. If FAIL, record the issue:
+   - File path and line number
+   - Problem description
+   - Fix recommendations (including code examples)
 
-#### 2c. 스킬별 결과 기록
+#### 2c. Record Results per Skill
 
-각 스킬 실행 완료 후 진행 상황을 표시합니다:
+After completing each skill execution, display progress:
 
 ```markdown
-### verify-<name> 검증 완료
+### verify-<name> Verification Complete
 
-- 검사 항목: N개
-- 통과: X개
-- 이슈: Y개
-- 면제: Z개
+- Check items: N
+- Passed: X
+- Issues: Y
+- Exempted: Z
 
-[다음 스킬로 이동...]
+[Moving to next skill...]
 ```
 
-### Step 3: 통합 보고서
+### Step 3: Integrated Report
 
-모든 스킬 실행 완료 후, 결과를 하나의 보고서로 통합합니다:
+After completing all skill executions, integrate the results into a single report:
 
 ```markdown
-## 구현 검증 보고서
+## Implementation Verification Report
 
-### 요약
+### Summary
 
-| 검증 스킬 | 상태 | 이슈 수 | 상세 |
-|-----------|------|---------|------|
-| verify-<name1> | PASS / X개 이슈 | N | 상세... |
-| verify-<name2> | PASS / X개 이슈 | N | 상세... |
+| Verification Skill | Status | Issue Count | Details |
+|--------------------|--------|-------------|---------|
+| verify-<name1> | PASS / X issues | N | Details... |
+| verify-<name2> | PASS / X issues | N | Details... |
 
-**발견된 총 이슈: X개**
+**Total Issues Found: X**
 ```
 
-**모든 검증 통과 시:**
+**When all verifications pass:**
 
 ```markdown
-모든 검증을 통과했습니다!
+All verifications passed!
 
-구현이 프로젝트의 모든 규칙을 준수합니다:
+The implementation complies with all project rules:
 
-- verify-<name1>: <통과 내용 요약>
-- verify-<name2>: <통과 내용 요약>
+- verify-<name1>: <summary of what passed>
+- verify-<name2>: <summary of what passed>
 
-코드 리뷰 준비가 완료되었습니다.
+Ready for code review.
 ```
 
-**이슈 발견 시:**
+**When issues are found:**
 
-각 이슈를 파일 경로, 문제 설명, 수정 권장 사항과 함께 나열합니다:
+List each issue with file path, problem description, and fix recommendations:
 
 ```markdown
-### 발견된 이슈
+### Issues Found
 
-| # | 스킬 | 파일 | 문제 | 수정 방법 |
-|---|------|------|------|-----------|
-| 1 | verify-<name1> | `path/to/file.ts:42` | 문제 설명 | 수정 코드 예시 |
-| 2 | verify-<name2> | `path/to/file.tsx:15` | 문제 설명 | 수정 코드 예시 |
+| # | Skill | File | Problem | How to Fix |
+|---|-------|------|---------|------------|
+| 1 | verify-<name1> | `path/to/file.ts:42` | Problem description | Fix code example |
+| 2 | verify-<name2> | `path/to/file.tsx:15` | Problem description | Fix code example |
 ```
 
-### Step 4: 사용자 액션 확인
+### Step 4: Confirm User Action
 
-이슈가 발견된 경우 `AskUserQuestion`을 사용하여 사용자에게 확인합니다:
+If issues are found, use `AskUserQuestion` to confirm with the user:
 
 ```markdown
 ---
 
-### 수정 옵션
+### Fix Options
 
-**X개 이슈가 발견되었습니다. 어떻게 진행할까요?**
+**X issues were found. How would you like to proceed?**
 
-1. **전체 수정** - 모든 권장 수정사항을 자동으로 적용
-2. **개별 수정** - 각 수정사항을 하나씩 검토 후 적용
-3. **건너뛰기** - 변경 없이 종료
+1. **Fix All** - Automatically apply all recommended fixes
+2. **Fix Individually** - Review and apply each fix one by one
+3. **Skip** - Exit without changes
 ```
 
-### Step 5: 수정 적용
+### Step 5: Apply Fixes
 
-사용자 선택에 따라 수정을 적용합니다.
+Apply fixes according to user selection.
 
-**"전체 수정" 선택 시:**
+**When "Fix All" is selected:**
 
-모든 수정을 순서대로 적용하며 진행 상황을 표시합니다:
+Apply all fixes in order and display progress:
 
 ```markdown
-## 수정 적용 중...
+## Applying Fixes...
 
-- [1/X] verify-<name1>: `path/to/file.ts` 수정 완료
-- [2/X] verify-<name2>: `path/to/file.tsx` 수정 완료
+- [1/X] verify-<name1>: `path/to/file.ts` fixed
+- [2/X] verify-<name2>: `path/to/file.tsx` fixed
 
-X개 수정 완료.
+X fixes completed.
 ```
 
-**"개별 수정" 선택 시:**
+**When "Fix Individually" is selected:**
 
-각 이슈마다 수정 내용을 보여주고 `AskUserQuestion`으로 승인 여부를 확인합니다.
+For each issue, show the fix content and confirm approval using `AskUserQuestion`.
 
-### Step 6: 수정 후 재검증
+### Step 6: Re-verification After Fixes
 
-수정이 적용된 경우, 이슈가 있었던 스킬만 다시 실행하여 Before/After를 비교합니다:
+If fixes were applied, re-run only the skills that had issues to compare Before/After:
 
 ```markdown
-## 수정 후 재검증
+## Re-verification After Fixes
 
-이슈가 있었던 스킬을 다시 실행합니다...
+Re-running skills that had issues...
 
-| 검증 스킬 | 수정 전 | 수정 후 |
-|-----------|---------|---------|
-| verify-<name1> | X개 이슈 | PASS |
-| verify-<name2> | Y개 이슈 | PASS |
+| Verification Skill | Before Fix | After Fix |
+|--------------------|------------|-----------|
+| verify-<name1> | X issues | PASS |
+| verify-<name2> | Y issues | PASS |
 
-모든 검증을 통과했습니다!
+All verifications passed!
 ```
 
-**여전히 이슈가 남은 경우:**
+**If issues still remain:**
 
 ```markdown
-### 잔여 이슈
+### Remaining Issues
 
-| # | 스킬 | 파일 | 문제 |
-|---|------|------|------|
-| 1 | verify-<name> | `path/to/file.ts:42` | 자동 수정 불가 — 수동 확인 필요 |
+| # | Skill | File | Problem |
+|---|-------|------|---------|
+| 1 | verify-<name> | `path/to/file.ts:42` | Cannot auto-fix — manual review required |
 
-수동으로 해결한 후 `/verify-implementation`을 다시 실행하세요.
+After manually resolving, run `/verify-implementation` again.
 ```
 
 ---
 
-## 예외사항
+## Exceptions
 
-다음은 **문제가 아닙니다**:
+The following are **NOT problems**:
 
-1. **등록된 스킬이 없는 프로젝트** — 오류가 아닌 안내 메시지를 표시하고 종료
-2. **스킬의 자체적 예외** — 각 verify 스킬의 Exceptions 섹션에 정의된 패턴은 이슈로 보고하지 않음
-3. **verify-implementation 자체** — 실행 대상 스킬 목록에 자기 자신을 포함하지 않음
-4. **manage-skills** — `verify-`로 시작하지 않으므로 실행 대상에 포함되지 않음
+1. **Projects with no registered skills** — Display guidance message, not an error, and terminate
+2. **Skills' own exceptions** — Patterns defined in each verify skill's Exceptions section are not reported as issues
+3. **verify-implementation itself** — Does not include itself in the target skills list
+4. **manage-skills** — Not included in execution targets as it doesn't start with `verify-`
 
 ## Related Files
 
 | File | Purpose |
 |------|---------|
-| `.claude/skills/manage-skills/SKILL.md` | 스킬 유지보수 (이 파일의 실행 대상 스킬 목록을 관리) |
-| `CLAUDE.md` | 프로젝트 지침 |
+| `.claude/skills/manage-skills/SKILL.md` | Skill maintenance (manages this file's target skills list) |
+| `CLAUDE.md` | Project guidelines |
